@@ -21,24 +21,30 @@ class Listener:
 
 
 def parse_listeners(source: TextIO) -> list[Listener]:
-    reader = csv.DictReader(source, strict=True)
-    header = reader.fieldnames or []
+    reader = csv.reader(source, strict=True)
+    header = next(reader, [])
     normalized_names = [name.strip().lower() for name in header]
     if len(set(normalized_names)) != len(normalized_names):
         raise ValueError("CSV header contains duplicate column names")
-    fields = dict(zip(normalized_names, header))
+    fields = {name: index for index, name in enumerate(normalized_names)}
     required = {"service", "bind", "port", "protocol"}
     if not required.issubset(fields):
         raise ValueError("CSV header must contain service,bind,port,protocol")
     listeners = []
-    for line, row in enumerate(reader, 2):
-        if None in row:
+    previous_line = reader.line_num
+    for row in reader:
+        line = previous_line + 1
+        previous_line = reader.line_num
+        if not row:
+            continue
+        if len(row) > len(header):
             raise ValueError(f"line {line}: too many CSV fields")
-        service = (row[fields["service"]] or "").strip()
-        bind = (row[fields["bind"]] or "").strip()
-        protocol = (row[fields["protocol"]] or "").strip().lower()
+        value = lambda name: row[fields[name]] if fields[name] < len(row) else ""
+        service = value("service").strip()
+        bind = value("bind").strip()
+        protocol = value("protocol").strip().lower()
         try:
-            port = int((row[fields["port"]] or "").strip())
+            port = int(value("port").strip())
             if not 1 <= port <= 65535:
                 raise ValueError
         except ValueError as exc:
