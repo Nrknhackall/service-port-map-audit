@@ -3,6 +3,7 @@
 Find collisions in a declared listener manifest without probing or opening network sockets. CSV columns are `service,bind,port,protocol`; bind accepts an IPv4/IPv6 literal or `*`, and protocol is `tcp` or `udp`. Wildcard and family-specific unspecified addresses overlap same-family binds.
 
 Header names are trimmed and case-insensitive. Duplicate names after normalization are rejected as ambiguous.
+Diagnostics use physical source line numbers, including after quoted CSV fields that span multiple lines.
 
 ```csv
 service,bind,port,protocol

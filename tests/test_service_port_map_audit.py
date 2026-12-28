@@ -35,6 +35,14 @@ class PortMapTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "port must be"):
             parse("bad,127.0.0.1,70000,tcp\n")
 
+    def test_error_after_multiline_csv_record_uses_physical_line_number(self):
+        source = io.StringIO(
+            'service,bind,port,protocol\n"web\nfrontend",127.0.0.1,80,tcp\n'
+            "api,127.0.0.1,invalid,tcp\n"
+        )
+        with self.assertRaisesRegex(ValueError, "line 4: port must be"):
+            parse_listeners(source)
+
     def test_duplicate_normalized_header_rejected(self):
         source = io.StringIO(
             "service,bind,port,protocol, Port \n"
@@ -74,6 +82,19 @@ class PortMapTests(unittest.TestCase):
             with redirect_stdout(stdout):
                 self.assertEqual(main([str(csv_path)]), 0)
             self.assertEqual(json.loads(stdout.getvalue())["listener_count"], 1)
+
+    def test_cli_reports_physical_line_after_multiline_record(self):
+        with tempfile.TemporaryDirectory() as td:
+            csv_path = Path(td) / "listeners.csv"
+            csv_path.write_text(
+                'service,bind,port,protocol\n"web\nfrontend",127.0.0.1,80,tcp\n'
+                "api,127.0.0.1,invalid,tcp\n",
+                encoding="utf-8",
+            )
+            stderr = io.StringIO()
+            with redirect_stderr(stderr):
+                self.assertEqual(main([str(csv_path)]), 2)
+            self.assertIn("line 4: port must be", stderr.getvalue())
 
 
 if __name__ == "__main__":
