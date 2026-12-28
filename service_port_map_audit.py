@@ -22,7 +22,11 @@ class Listener:
 
 def parse_listeners(source: TextIO) -> list[Listener]:
     reader = csv.DictReader(source, strict=True)
-    fields = {name.strip().lower(): name for name in (reader.fieldnames or [])}
+    header = reader.fieldnames or []
+    normalized_names = [name.strip().lower() for name in header]
+    if len(set(normalized_names)) != len(normalized_names):
+        raise ValueError("CSV header contains duplicate column names")
+    fields = dict(zip(normalized_names, header))
     required = {"service", "bind", "port", "protocol"}
     if not required.issubset(fields):
         raise ValueError("CSV header must contain service,bind,port,protocol")
